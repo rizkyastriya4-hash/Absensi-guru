@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistem Absensi Guru + QR Scan</title>
+
+<style>
+    /* Global Styles */
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background:#f8f9fa; margin:0; padding:0; color: #333; }
+    
+    /* Login Page */
+    #loginPage { display:flex; justify-content:center; align-items:center; min-height:100vh; }
+    .login-box { width:100%; max-width:400px; padding:40px; background:#fff; border-radius:12px; box-shadow:0 10px 25px rgba(0,0,0,0.05); text-align:center; }
+    
+    /* Form Styling - Sesuai Gambar */
+    .container { max-width:900px; margin:40px auto; background:#fff; padding:30px; border-radius:12px; box-shadow:0 4px 20px rgba(0,0,0,0.08); }
+    
+    label { 
+        display: block; 
+        font-weight: 500; 
+        margin-bottom: 8px; 
+        font-size: 15px; 
+        color: #2c3e50;
+        text-align: left;
+    }
+
+    input, select { 
+        width: 100%; 
+        padding: 12px 15px; 
+        margin-bottom: 20px; 
+        border-radius: 8px; 
+        border: 1px solid #dee2e6; 
+        font-size: 15px;
+        box-sizing: border-box; /* Memastikan padding tidak merusak lebar */
+        transition: border-color 0.3s, box-shadow 0.3s;
+        background-color: #fff;
+    }
+
+    input:focus, select:focus {
+        outline: none;
+        border-color: #2e86de;
+        box-shadow: 0 0 0 3px rgba(46, 134, 222, 0.1);
+    }
+
+    /* Button Styles */
+    button { 
+        padding: 12px 24px; 
+        border: none; 
+        border-radius: 8px; 
+        cursor: pointer; 
+        font-size: 15px; 
+        font-weight: 600;
+        color: white; 
+        background: #2e86de; 
+        transition: background 0.3s;
+    }
+    button:hover { background: #1e5cad; }
+    
+    .btn-group { display: flex; gap: 10px; margin-bottom: 25px; }
+    .danger { background:#e74c3c; }
+    .pdf-btn { background:#c0392b; }
+    .qr-btn { background:#f39c12; }
+
+    /* Layout & Table */
+    #absensiPage { display:none; }
+    header { background:#2e86de; color:#fff; padding:25px; text-align:center; font-size:24px; font-weight:bold; letter-spacing: 1px; }
+    
+    table { width:100%; border-collapse:collapse; margin-top:10px; border-radius: 8px; overflow: hidden; }
+    th, td { padding:12px; border: 1px solid #edf2f7; text-align:center; }
+    th { background:#f1f5f9; color:#475569; font-weight: 600; text-transform: uppercase; font-size: 12px; }
+    tr:nth-child(even) { background-color: #f8fafc; }
+
+    /* Modal Styles */
+    .modal { display:none; position:fixed; left:0; top:0; width:100%; height:100%; background:rgba(0,0,0,0.6); justify-content:center; align-items:center; z-index:9999; backdrop-filter: blur(4px); }
+    .modal-content { background:#fff; padding:25px; width:350px; border-radius:15px; text-align:center; }
+    
+    .small-btn { padding:6px 12px; font-size:13px; border-radius:6px; margin-left:2px; }
+</style>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+</head>
+
+<body>
+
+<div id="loginPage">
+    <div class="login-box">
+        <h2 style="margin-top:0;">Sistem Absensi Guru</h2>
+        <form id="loginForm">
+            <label>Username</label>
+            <input type="text" id="username" placeholder="Masukkan username" required>
+            <label>Password</label>
+            <input type="password" id="password" placeholder="Masukkan password" required>
+            <button type="submit" style="width:100%;">Login Sekarang</button>
+            <p id="errorMessage" style="color:red; display:none; font-size:14px; margin-top:15px;">Username atau password salah.</p>
+        </form>
+    </div>
+</div>
+
+<div id="absensiPage">
+    <header>SISTEM ABSENSI KEHADIRAN GURU</header>
+    <div class="container">
+        <form id="absensiForm">
+            <label>NIP</label>
+            <input type="text" id="nip" placeholder="Masukkan NIP" required>
+
+            <label>Nama Guru</label>
+            <input type="text" id="namaGuru" placeholder="Masukkan Nama Lengkap" required>
+
+            <label>Mata Pelajaran</label>
+            <select id="mapel" required>
+                <option value="" disabled selected>Pilih Mata Pelajaran</option>
+                <option>Matematika</option>
+                <option>Bahasa Indonesia</option>
+                <option>Bahasa Inggris</option>
+                <option>IPA</option>
+                <option>IPS</option>
+                <option>Pendidikan Agama</option>
+                <option>Seni Budaya</option>
+                <option>Penjasorkes</option>
+            </select>
+
+            <label>Jam Masuk</label>
+            <input type="time" id="jamMasuk" required>
+
+            <label>Jam Pulang</label>
+            <input type="time" id="jamPulang" required>
+
+            <label>Status Kehadiran</label>
+            <select id="statusHadir">
+                <option>Hadir</option>
+                <option>Izin</option>
+                <option>Sakit</option>
+                <option>Alpa</option>
+            </select>
+
+            <div class="btn-group">
+                <button type="submit">Simpan Absensi</button>
+                <button type="button" onclick="exportPDF()" class="pdf-btn">Export PDF</button>
+                <button type="button" onclick="openQrScanner()" class="qr-btn">Scan QR</button>
+            </div>
+        </form>
+
+        <div style="overflow-x: auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>No</th><th>NIP</th><th>Nama</th><th>Mapel</th>
+                        <th>Masuk</th><th>Pulang</th><th>Status</th><th>Waktu</th><th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="dataAbsensi"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="qrModal" class="modal" onclick="closeModal()">
+    <div class="modal-content" onclick="event.stopPropagation()">
+        <h3>QR Absensi</h3>
+        <canvas id="qrCanvas" width="260" height="260"></canvas><br><br>
+        <button id="downloadQrBtn" style="background:green;" class="small-btn">Download</button>
+        <button onclick="closeModal()" class="danger small-btn">Tutup</button>
+    </div>
+</div>
+
+<div id="qrScannerModal" class="modal">
+    <div class="modal-content">
+        <h3>Scan QR Absensi</h3>
+        <div id="reader"></div>
+        <button onclick="closeQrScanner()" class="danger small-btn" style="margin-top:15px;">Batalkan</button>
+    </div>
+</div>
+
+<script>
+    /* Javascript Logics (Sama dengan versi PDF sebelumnya) */
+    let absensiList=[];
+    
+    loginForm.onsubmit = e => {
+        e.preventDefault();
+        if(username.value==="admin" && password.value==="123"){
+            loginPage.style.display="none";
+            absensiPage.style.display="block";
+        }else errorMessage.style.display="block";
+    };
+
+    absensiForm.onsubmit=e=>{
+        e.preventDefault();
+        absensiList.push({
+            nip:nip.value, nama:namaGuru.value, mapel:mapel.value,
+            jamMasuk:jamMasuk.value, jamPulang:jamPulang.value,
+            status:statusHadir.value, waktu:new Date().toLocaleString("id-ID")
+        });
+        updateTable();
+        absensiForm.reset();
+    };
+
+    function updateTable(){
+        dataAbsensi.innerHTML="";
+        absensiList.forEach((d,i)=>{
+            dataAbsensi.innerHTML+=`
+            <tr>
+                <td>${i+1}</td><td>${d.nip}</td><td>${d.nama}</td>
+                <td>${d.mapel}</td><td>${d.jamMasuk}</td><td>${d.jamPulang}</td>
+                <td><span style="padding:4px 8px; border-radius:4px; background:#e2e8f0; font-size:12px;">${d.status}</span></td>
+                <td>${d.waktu}</td>
+                <td>
+                    <button class="small-btn" onclick="showQR(${i})" style="background:#2ecc71;">QR</button>
+                    <button class="danger small-btn" onclick="deleteData(${i})">Hapus</button>
+                </td>
+            </tr>`;
+        });
+    }
+
+    function deleteData(i){ if(confirm('Hapus data?')){absensiList.splice(i,1); updateTable();} }
+
+    function exportPDF() {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+        doc.text("Laporan Absensi Guru", 14, 15);
+        const data = absensiList.map((d, i) => [i+1, d.nip, d.nama, d.mapel, d.jamMasuk, d.jamPulang, d.status, d.waktu]);
+        doc.autoTable({ head: [['No', 'NIP', 'Nama', 'Mapel', 'Masuk', 'Pulang', 'Status', 'Waktu']], body: data, startY: 20 });
+        doc.save("absensi_guru.pdf");
+    }
+
+    let qr;
+    function showQR(i){
+        let payload=JSON.stringify(absensiList[i]);
+        if(!qr) qr=new QRious({element:qrCanvas,size:260,value:payload});
+        else qr.set({value:payload});
+        downloadQrBtn.onclick=()=>{let a=document.createElement("a"); a.href=qrCanvas.toDataURL(); a.download="QR.png"; a.click();}
+        qrModal.style.display="flex";
+    }
+    function closeModal(){qrModal.style.display="none";}
+
+    let scanner;
+    function openQrScanner(){
+        qrScannerModal.style.display="flex";
+        scanner=new Html5Qrcode("reader");
+        scanner.start({facingMode:"environment"},{fps:10,qrbox:250},txt=>{
+            absensiList.push(JSON.parse(txt));
+            updateTable();
+            closeQrScanner();
+        });
+    }
+    function closeQrScanner(){ if(scanner) scanner.stop().then(()=>scanner.clear()); qrScannerModal.style.display="none"; }
+</script>
+</body>
+</html>
